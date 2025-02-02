@@ -23,6 +23,7 @@ defaults: &defaults
   theme: 'default'
   theme_color: 'indigo'
   thumbnail_description: ''
+  hidden_direct: true
   trends: true
   trendable_by_default: false
   disallowed_hashtags: # space separated string or list of hashtags without the hash
