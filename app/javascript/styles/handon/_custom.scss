@@ -1,7 +1,7 @@
 // はんドンクラブ専用スタイル(差分のみ)
-//
+
 // application.scss の後ろで読み込まれるため、同一詳細度なら後勝ちで上書きされる。
-//
+
 // スコープの指針:
 //  - light/dark で色を変えたいとき:
 //      [data-color-scheme='dark'] & { ... }
@@ -9,16 +9,363 @@
 //      [data-contrast='high'] & { ... }
 //  - 余白など色に依存しない調整はスコープ不要(共通で効く)
 
+// 5.0 の CSS Modules のクラス名について:
+//   投稿表示などは CSS Modules で書かれている。クラス名はハッシュではなく
+//   vite.config.mts の generateScopedName で決まる:
+//     _<親ディレクトリ(components/features は4文字に短縮)>_<ディレクトリ>[_<ファイル名>]__<クラス名>
+//   例: components/status/styles.module.scss の .root        -> ._comp_status__root
+//       components/status/header.module.scss の .handle     -> ._comp_status_header__handle
+//   upstream がファイルを移動・改名するとクラス名も変わり、ここの指定が黙って
+//   効かなくなる。アップグレード時は画面で確認すること。
+//   また CSS Modules のスタイルはこのテーマより後に読み込まれるので、
+//   上書きするときは詳細度を元のセレクタより高くすること(同点だと負ける)。
+
+// 投稿表示のクラス名
+$status: '._comp_status';
+$header: '._comp_status_header';
+$content: '._comp_status_content';
+$card: '._comp_card';
+
+// タイムライン上の投稿(詳細表示=page を除く。スレッド内の返信と引用は含む)
+$not-page: '#{$status}__root:not(#{$status}__variantPage)';
+
+// タイムラインの投稿本体(引用は含まない)。通知内の投稿もこの variant
+$feed: '#{$status}__root#{$status}__variantFeed:not(#{$status}__isQuote)';
+
+// 引用された投稿
+$quote: '#{$status}__root#{$status}__isQuote';
+
 // ===========================================================================
 // Custom emoji
 // ===========================================================================
+
+/* (Custom emoji: Misskey compatibility) 横長のカスタム絵文字が潰れないようにする。
+   5.0 の既定は width: 1.3em / height: auto で、幅基準のため横長の絵文字ほど小さくなる。
+   高さを固定し、幅は画像の比率に任せる。 */
+#{$content}__root .emojione.custom-emoji {
+  width: auto;
+  max-width: 100%;
+  height: 1.3em;
+}
+
+/* (Custom emoji) 押している間だけ大きく表示する */
+#{$content}__root p > .emojione.custom-emoji:active {
+  height: 8em;
+}
 
 /* (Stamp) 投稿が単一カスタム絵文字のみのとき大きく表示する。
    .status__content--single-emoji は components/status/content.tsx の
    isSingleCustomEmoji 判定で付与される(CSS だけではテキスト有無を判定できないため)。
    横長の絵文字が潰れないよう高さだけ固定し、幅は画像の比率に任せる。 */
-.status__content--single-emoji .emojione.custom-emoji {
-  width: auto;
+#{$content}__root.status__content--single-emoji .emojione.custom-emoji {
   height: 80px;
   margin: 0;
+}
+
+// ===========================================================================
+// Local account
+// ===========================================================================
+
+/* ローカルアカウント(はんドンのユーザー)の @handle を赤にする。
+   .handon-local-account は components/status/header.tsx で付与される。 */
+.handon-local-account {
+  color: var(--color-text-error); // ライト: red-700
+
+  // ダークの --color-text-error は red-200(ほぼ白に見える薄いピンク)なので、
+  // 赤と分かる red-400 を使う
+  [data-color-scheme='dark'] & {
+    color: var(--color-red-400);
+  }
+}
+
+// ===========================================================================
+// Timeline density
+
+// 5.0 の既定: padding 12px 16px 8px / 要素間の gap 8px / アバター 40px /
+//             表示名 15px / @handle 13px / 本文 15px
+// 4.7 時代の handon の値(padding 8px 8px 2px / アバター 36px / 表示名 14px /
+// @handle・時刻 12px / 本文 14px)に揃える。
+// ===========================================================================
+
+#{$feed} {
+  // アバター 40px -> 32px。本文の左インデント(--first-col-width)もこれに追従する。
+  // 表示名+@handle の2行(34px)より小さくして、アバターの下端と本文の間を空ける
+  // (36px だとアバターが本文に近すぎた)
+  --avatar-size: 32px;
+
+  padding: 8px 8px 3px; // 既定 12px 16px 8px
+  gap: 4px; // 既定 8px(ブースト/返信の行・ヘッダー・本文の間)
+
+  // 表示名・@handle と本文の間だけ少し広げる(gap 4px + 2px)
+  #{$header}__root {
+    margin-bottom: 2px;
+  }
+}
+
+#{$not-page} {
+  // 本文まわりの要素間(翻訳ボタン・本文・メディア・アクションバー)の gap
+  #{$status}__mainWrapper,
+  #{$status}__contentWrapper,
+  #{$content}__root {
+    gap: 6px; // 既定 8px
+  }
+
+  // 表示名の行(表示名・「→フォロワー」などの文言・時刻)
+  #{$header}__name,
+  #{$header}__nameLink {
+    font-size: 14px; // 既定 15px
+    line-height: 18px;
+  }
+
+  // 投稿時間(○分前)
+  #{$header}__date {
+    font-size: 12px; // 既定 15px
+  }
+
+  // アカウントID(@handle)
+  #{$header}__handle {
+    font-size: 12px; // 既定 13px
+    line-height: 16px;
+  }
+
+  // 本文
+  #{$content}__root {
+    font-size: 14px; // 既定 15px
+  }
+}
+
+// --- 引用された投稿 ----------------------------------------------------------
+#{$quote} {
+  padding: 5px 8px; // 既定 12px
+  gap: 4px; // 既定 8px
+
+  #{$header}__date {
+    font-size: 12px;
+  }
+
+  #{$content}__root {
+    font-size: 13px; // 既定 15px
+  }
+}
+
+// --- リンクカード ------------------------------------------------------------
+// 画像なし/縦長画像のカード(components/card)
+#{$not-page} #{$card}__root {
+  padding: 8px; // 既定 12px
+
+  // 右側の画像列 120px -> 72px
+  &:has(#{$card}__image) {
+    grid-template-columns: minmax(0, 1fr) 72px;
+    padding-inline-end: 0;
+  }
+
+  #{$card}__title {
+    font-size: 12px; // 既定 13px
+  }
+
+  #{$card}__body {
+    font-size: 13px; // 既定 14px
+  }
+
+  * + #{$card}__body {
+    padding-block-start: 4px; // 既定 8px
+  }
+}
+
+// 横長画像のカード(旧来の .status-card を流用している)。
+// 画像が縦に伸びすぎないよう横長比率で頭打ち + 高さ上限 380px。
+// object-fit: cover(.status-card__image-image)で超過分はトリミングされる。
+#{$not-page} .status-card.expanded .status-card__image {
+  aspect-ratio: 1.91 / 1;
+  max-height: 380px;
+}
+
+// 画像の下の文字部分(サイト名・タイトル・説明)。既定は padding 12px と
+// 行間 8px で 100px 近くあるのを、画像なしのカードと同程度に詰める
+#{$not-page} .status-card.expanded .status-card__content {
+  padding: 6px 8px; // 既定 12px
+
+  .status-card__host {
+    font-size: 12px; // 既定 13px
+    line-height: 16px;
+    margin-bottom: 2px; // 既定 8px
+  }
+
+  .status-card__title {
+    font-size: 13px; // 既定 15px
+    line-height: 18px;
+  }
+
+  .status-card__description {
+    font-size: 12px; // 既定 13px
+    line-height: 16px;
+    margin-top: 2px; // 既定 8px
+  }
+}
+
+// --- ユーザー投稿画像の縦幅上限 -----------------------------------------------
+// 単一画像の高さは --max-media-height-small/large(基底 460/566px)で制御されている。
+// タイムライン/引用内ではこの上限を 380px に下げる(詳細表示は対象外)。
+#{$not-page} {
+  --max-media-height-small: 380px;
+  --max-media-height-large: 380px;
+}
+
+// --- CW(閲覧注意) -------------------------------------------------------------
+// 「投稿を見る」ボタンを含む囲み(components/callout の rootLarge)。
+// 既定は padding 12px + ボタン高さ 32px で 56px あるのを 30px 前後に詰める。
+#{$not-page} #{$status}__spoiler {
+  padding: 3px 8px; // 既定 12px
+
+  // アイコンがあるときの左余白(既定 12 + 20 + 4 = 36px)。アイコン幅 20 + 間隔 4 を残す
+  &:has(._comp_callout_redesign__icon) {
+    padding-left: 32px;
+  }
+
+  ._comp_callout_redesign__actions button {
+    padding-block: 0; // 既定 4px
+    min-height: 24px;
+  }
+}
+
+// --- 投票 ---------------------------------------------------------------------
+// 本文と選択肢・選択肢どうし・最後の選択肢と投票ボタンの間を詰める
+.poll {
+  margin-top: 0; // 既定 16px(本文との間は本文側の gap 6px だけにする)
+
+  li {
+    margin-bottom: 2px; // 既定 10px
+  }
+
+  &__option {
+    padding: 4px 0; // 既定 6px 0
+  }
+
+  &__footer {
+    padding-top: 2px; // 既定 6px
+  }
+}
+
+// 単一画像は aspect-ratio 指定なので、max-height はアスペクト比を通じて
+// max-width に転送され、画像全体が縮小される……のだが、本体の
+// .media-gallery { max-width: 100% } (#39812 横長画像のはみ出し修正) があると
+// WebKit(Safari/iOS) はこの転送を行わず、幅が 100% に張り付いて上下が
+// トリミングされてしまう。単一画像では min-height 由来の横方向はみ出し
+// (#39812 の対象・Chromium 固有)も起きないため、layout-1 に限り両方を無効化する。
+#{$not-page} .media-gallery--layout-1 {
+  max-width: none;
+  min-height: 0;
+}
+
+// ===========================================================================
+// Notifications
+// ===========================================================================
+
+// 通知1件(グループ)の余白を圧縮(既定 padding: 16px 24px)。
+// 下はブースト/お気に入りされた投稿の囲みが窮屈にならないよう 8px 残す
+.notification-group {
+  padding: 6px 6px 8px;
+}
+
+// 「○○さんがあなたの投稿をブーストしました」などの文言
+.notification-group__main__header__label {
+  font-size: 14px; // 既定 15px
+  line-height: 20px; // 既定 22px
+}
+
+// ブースト/お気に入りされた自分の投稿の囲み(components/card)。
+// 表示名・本文の文字サイズと内側の余白を詰める
+.notification-group #{$card}__root {
+  padding: 6px 8px; // 既定 12px
+
+  #{$card}__title {
+    font-size: 12px; // 既定 13px
+  }
+
+  // アバター(20px)は中の .account__avatar に style 属性で大きさが入っているので変えない
+  #{$card}__titleImage {
+    margin-inline-end: 4px; // 既定 8px
+  }
+
+  #{$card}__body {
+    font-size: 13px; // 既定 15px
+    line-height: 18px;
+  }
+
+  * + #{$card}__body {
+    padding-block-start: 2px; // 既定 8px
+  }
+}
+
+// 非グループ通知(返信・メンションなど): ヘッダー行の上と左を詰める
+.notification-ungrouped {
+  padding-top: 6px; // 既定 16px
+}
+
+.notification-ungrouped__header {
+  padding-inline-start: 8px; // 既定 16px(下の投稿の左端に揃える)
+}
+
+// ===========================================================================
+// Column header
+
+// 高さは --column-header-padding(12px 12px 8px)と min-height(48px)で決まる。
+// シングルカラム・マルチカラムの両方で詰める。
+// ===========================================================================
+// CSS Modules のスタイルはテーマより後に読み込まれるため、同じ詳細度だと負ける。
+// 親(.root)を付けて詳細度を上げる。
+._comp_column_header__root ._comp_column_header__layout {
+  --column-header-padding: 4px 8px; // 既定 12px 12px 8px
+
+  min-height: 36px; // 既定 48px
+}
+
+// ===========================================================================
+// Direct messages (メッセージ画面の会話一覧)
+
+// 既定はアバター 48px・文字 15px・アクションバーの上 16px で、タイムラインより
+// 大幅に大きい。タイムラインの投稿(アバター 32px / 14px / 12px)に揃える。
+// ===========================================================================
+.conversation {
+  padding: 0; // 既定 5px 5px 0
+
+  .conversation__avatar {
+    padding: 8px 8px 0; // 既定 12px 10px 10px
+  }
+
+  // アバターは React から style 属性で大きさ(1人 48px / 複数 24px x 4)が
+  // 入るため !important で上書きする
+  ._feat_direct_timeline__avatarsSingle .account__avatar {
+    width: 32px !important;
+    height: 32px !important;
+  }
+
+  ._feat_direct_timeline__avatars:not(._feat_direct_timeline__avatarsSingle)
+    .account__avatar {
+    width: 16px !important;
+    height: 16px !important;
+  }
+
+  .conversation__content {
+    padding: 8px 8px 3px 0; // 既定 10px 15px 10px 5px
+  }
+
+  #{$header}__name,
+  #{$header}__nameLink {
+    font-size: 14px; // 既定 15px
+    line-height: 18px;
+  }
+
+  #{$header}__date {
+    font-size: 12px;
+  }
+
+  #{$content}__root {
+    font-size: 14px; // 既定 15px
+    line-height: 20px;
+  }
+
+  .status__action-bar {
+    margin-top: 4px; // 既定 16px
+  }
 }
