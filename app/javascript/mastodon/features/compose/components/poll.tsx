@@ -43,8 +43,12 @@ const messages = defineMessages({
 
 const pollDurationOptions = [
   5 * MINUTE,
+  10 * MINUTE,
   30 * MINUTE,
   HOUR,
+  2 * HOUR,
+  3 * HOUR,
+  6 * HOUR,
   12 * HOUR,
   DAY,
   3 * DAY,
