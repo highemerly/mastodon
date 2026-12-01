@@ -6,3 +6,11 @@ default:
     - pink
     - orange
     - cyan
+handon:
+  path: styles/handon.scss
+  colors:
+    - indigo
+    - lime
+    - pink
+    - orange
+    - cyan
