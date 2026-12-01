@@ -20,6 +20,32 @@ import { useHandlersForStatus } from './hooks';
 
 const MAX_LINES = 35;
 
+const SINGLE_CUSTOM_EMOJI_REGEX = /^:([a-zA-Z0-9_]+):$/;
+
+/**
+ * handon: 本文がカスタム絵文字1つだけ(他のテキストなし)なら true。
+ * スタンプとして大きく表示するためのクラスを付けるのに使う
+ * (CSS だけではテキストの有無を判定できないため)。
+ */
+export function isSingleCustomEmoji(
+  content: string,
+  emojis: readonly { shortcode: string }[] | undefined,
+): boolean {
+  if (!content || !emojis || emojis.length === 0) {
+    return false;
+  }
+
+  const match = SINGLE_CUSTOM_EMOJI_REGEX.exec(
+    content.replace(/<[^>]*>/g, '').trim(),
+  );
+
+  if (!match) {
+    return false;
+  }
+
+  return emojis.some((emoji) => emoji.shortcode === match[1]);
+}
+
 export const StatusContent: React.FC<
   {
     status: Omit<StatusShape | ExpandedStatusShape, 'reblog'>;
@@ -74,6 +100,8 @@ export const StatusContent: React.FC<
           className,
           classes.root,
           isCollapsed && classes.collapsed,
+          isSingleCustomEmoji(text, status.emojis) &&
+            'status__content--single-emoji',
         )}
         ref={onRef}
         style={style}

@@ -8,3 +8,17 @@
 //  - high contrast 時のみ:
 //      [data-contrast='high'] & { ... }
 //  - 余白など色に依存しない調整はスコープ不要(共通で効く)
+
+// ===========================================================================
+// Custom emoji
+// ===========================================================================
+
+/* (Stamp) 投稿が単一カスタム絵文字のみのとき大きく表示する。
+   .status__content--single-emoji は components/status/content.tsx の
+   isSingleCustomEmoji 判定で付与される(CSS だけではテキスト有無を判定できないため)。
+   横長の絵文字が潰れないよう高さだけ固定し、幅は画像の比率に任せる。 */
+.status__content--single-emoji .emojione.custom-emoji {
+  width: auto;
+  height: 80px;
+  margin: 0;
+}
