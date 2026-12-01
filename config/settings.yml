@@ -20,7 +20,7 @@ defaults: &defaults
   postpone_confirmation_emails: false
   preview_sensitive_media: false
   noindex: false
-  theme: 'default'
+  theme: 'handon'
   theme_color: 'indigo'
   thumbnail_description: ''
   hidden_direct: true
