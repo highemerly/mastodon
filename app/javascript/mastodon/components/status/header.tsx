@@ -58,7 +58,13 @@ export const StatusHeader: React.FC<StatusHeaderProps> = ({
       <div className={classes.accountWrapper}>
         <StatusHeaderAuthors status={status} handleId={handleId} />
 
-        <p className={classes.handle}>
+        <p
+          className={classNames(
+            classes.handle,
+            // handon: ローカルアカウントの @handle を目立たせる (色は handon テーマの CSS)
+            !account.acct.includes('@') && 'handon-local-account',
+          )}
+        >
           <Link
             {...accountLinkProps}
             role='presentation'
