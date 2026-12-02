@@ -67,6 +67,10 @@ jobs:
             fi
           done <<< "$UPSTREAM_TAGS"
 
+          # [暫定] v5.0.0 の rebase 失敗を避けるため v4.7.7 に固定 (tmp-release-v4.7.7 ブランチ限定)
+          TARGET_TAG=v4.7.7
+          echo "Forced target tag: $TARGET_TAG"
+
           if [ -z "$TARGET_TAG" ]; then
             echo "No new upstream tag found."
             echo "should_build=false" >> $GITHUB_OUTPUT
@@ -158,8 +162,8 @@ jobs:
           # これがないと CURRENT_TAG の判定が更新されず無限ループになる
           git push origin "refs/tags/$NEW_TAG"
 
-          # handon-production を force update
-          git push origin "HEAD:handon-production" --force
+          # [暫定] handon-production は更新しない (ローカルで v5.0.0 向けの rebase 作業中のため)
+          echo "Skip updating handon-production"
 
       - name: Create issue on rebase failure
         if: steps.check.outputs.should_build == 'true' && steps.rebase.outputs.rebase_success == 'false'
