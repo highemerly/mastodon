@@ -12,6 +12,7 @@ import {
 } from '@phosphor-icons/react';
 
 import { Button, IconButton } from '@/mastodon/components/button';
+import { HandonWordmark } from '@/mastodon/components/handon_wordmark';
 import { IconLogo } from '@/mastodon/components/logo';
 import { useIdentity } from '@/mastodon/identity_context';
 import { customAppIcon, domain, title } from '@/mastodon/initial_state';
@@ -111,7 +112,12 @@ export const LogoLockup: React.FC<{
       )}
       <span className={classes.lockupContent}>
         <span className={classes.lockupName}>
-          {siteName ?? title ?? domain}
+          {/* handon: サイト名の文字の代わりに handon のワードマークを出す */}
+          <HandonWordmark
+            className={classNames('logo', classes.lockupWordmark)}
+            role='img'
+            aria-label={siteName ?? title ?? domain}
+          />
         </span>
         <span className={classes.lockupPoweredBy}>
           <FormattedMessage
