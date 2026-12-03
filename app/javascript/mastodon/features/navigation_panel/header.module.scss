@@ -94,3 +94,11 @@
 .newPostButton {
   width: 100%;
 }
+
+// handon: サイト名の代わりに表示するワードマーク(横:縦 = 約 4:1)
+.lockupWordmark {
+  display: block;
+  height: 28px;
+  width: auto;
+  max-width: 100%;
+}
