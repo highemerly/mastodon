@@ -4,6 +4,13 @@
     %meta{ charset: 'utf-8' }/
     %meta{ name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' }/
 
+    -#
+      handon: 自前 RUM (next-rum) のビーコン。/_n-rum/ は Rails へ届かず、Ingress がコレクタへ回す。
+      同一オリジンなので CSP の緩和は不要。経路の無い環境 (ローカル等) で 404 を出さないよう、
+      経路を張った環境でだけ RUM_ENABLED=1 にする。計測開始に間に合うよう <head> の先頭近くに置く。
+    - if ENV.fetch('RUM_ENABLED', nil) == '1'
+      %script{ async: true, src: '/_n-rum/beacon.js' }
+
     - if cdn_host?
       %link{ rel: 'dns-prefetch', href: cdn_host }/
       %meta{ name: 'cdn-host', content: cdn_host }/
