@@ -167,6 +167,55 @@ describe('handleFetch', () => {
     expect(imageCache.store.size).toBe(0);
   });
 
+  test('does not cache error responses', async () => {
+    const localeCache = new MockCache();
+    const request = createRequest('/packs/intl/polyfill-force.js');
+    const notFound = new Response('missing', { status: 404 });
+    const putSpy = vi.spyOn(localeCache, 'put');
+
+    vi.stubGlobal('caches', {
+      open: vi.fn().mockResolvedValue(localeCache),
+    });
+
+    const fetch = vi.fn().mockResolvedValue(notFound);
+    vi.stubGlobal('fetch', fetch);
+
+    const { event, respondWith } = createFetchEvent(request);
+
+    handleFetch(event);
+
+    await expect(respondWith()).resolves.toBe(notFound);
+    expect(putSpy).not.toHaveBeenCalled();
+    expect(localeCache.store.size).toBe(0);
+  });
+
+  test('replaces a cached error response with a fresh network response', async () => {
+    const localeCache = new MockCache();
+    const request = createRequest('/packs/intl/polyfill-force.js');
+    const cachedNotFound = new Response('missing', {
+      headers: { 'x-timestamp': (now - DAY).toString() },
+      status: 404,
+    });
+    const networkResponse = new Response('polyfill', { status: 200 });
+
+    localeCache.store.set(request.url, { request, response: cachedNotFound });
+
+    vi.stubGlobal('caches', {
+      open: vi.fn().mockResolvedValue(localeCache),
+    });
+
+    const fetch = vi.fn().mockResolvedValue(networkResponse);
+    vi.stubGlobal('fetch', fetch);
+
+    const { event, respondWith } = createFetchEvent(request);
+
+    handleFetch(event);
+
+    await expect(respondWith()).resolves.toBe(networkResponse);
+    expect(fetch).toHaveBeenCalledWith(request);
+    expect(localeCache.store.get(request.url)?.response?.status).toBe(200);
+  });
+
   test.each([
     ['/intl/en.js', '', 'mastodon-locales'],
     ['/fonts/mastodon.woff2', 'font', 'mastodon-fonts'],
