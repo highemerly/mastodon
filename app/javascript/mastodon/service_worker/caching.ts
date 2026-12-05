@@ -51,7 +51,13 @@ async function cacheFirst({
   // Start expiring cache items while the process continues.
   void expireCachedItems({ name, ttl, max });
 
-  if (cachedResponse) {
+  // handon: an error response (e.g. a 404 served by an old pod during a rolling
+  // update) must not be served from the cache: a missing intl polyfill or
+  // locale file leaves the app blank until the entry expires (30 days).
+  // Drop such entries so browsers that already stored one heal by themselves.
+  if (cachedResponse && !cachedResponse.ok) {
+    await cache.delete(request);
+  } else if (cachedResponse) {
     // If we have a cached response, check the TTL header.
     const ttlHeader = Number.parseInt(
       cachedResponse.headers.get(CACHE_HEADER_TTL) ?? '0',
@@ -65,7 +71,8 @@ async function cacheFirst({
   const networkResponse = await fetch(request);
 
   // For opaque responses, the status will be zero so we can't clone them.
-  if (networkResponse.status !== 0) {
+  // handon: only successful responses are cached (see above).
+  if (networkResponse.ok) {
     // Clone request with a custom header to store timestamp.
     const cloneHeaders = new Headers(networkResponse.headers);
     cloneHeaders.set(CACHE_HEADER_TTL, Date.now().toString());
