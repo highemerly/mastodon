@@ -189,6 +189,15 @@ jobs:
               labels: ['rebase-conflict', 'upstream-update']
             });
 
+      # rebase の失敗でジョブを赤にする。成功扱いのままだとビルドも PR も出ないのに
+      # Actions 上は緑に見え、新バージョンが止まっていることに気づけない。
+      # Issue 作成の後に置くのは、Issue を確実に作ってから落とすため。
+      - name: Fail on rebase failure
+        if: steps.check.outputs.should_build == 'true' && steps.rebase.outputs.rebase_success == 'false'
+        run: |
+          echo "::error::Rebase onto upstream-${{ steps.check.outputs.new_tag }} failed. Resolve the conflict manually (see the rebase-conflict issue)."
+          exit 1
+
   build-and-push:
     needs: check-and-rebase
     if: needs.check-and-rebase.outputs.should_build == 'true' && needs.check-and-rebase.outputs.rebase_success == 'true'
